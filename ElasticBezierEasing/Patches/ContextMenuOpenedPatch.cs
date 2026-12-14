@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Reflection;
 using System.Windows;
@@ -57,7 +57,7 @@ internal class ContextMenuOpenedPatch
 
             var parent = new MenuItem
             {
-                Header = "エラスティックベジェ(_E)",
+                Header = $"{AppLocalization.Get("HeaderTitle")}(_E)",
                 Tag = ParentMenuTag,
                 IsChecked = isCurrentlyElastic,
             };
@@ -65,7 +65,7 @@ internal class ContextMenuOpenedPatch
             // 専用編集ウィンドウを開く項目
             var editItem = new MenuItem
             {
-                Header = isCurrentlyElastic ? "編集(_D)" : "ベジェを追加&編集(_D)",
+                Header = AppLocalization.Get("ContextMenu_Edit"),
             };
             editItem.Click += (s, e) => OpenEditor(slider);
             parent.Items.Add(editItem);
@@ -73,12 +73,12 @@ internal class ContextMenuOpenedPatch
             parent.Items.Add(new Separator());
 
             // クイックプリセット（編集ウィンドウを開かず即適用）
-            AddPresetItem(parent, slider, "Ease Out（標準収束）", ElasticBezierParameters.Presets.Normal);
-            AddPresetItem(parent, slider, "Ease In（助走発進）",   ElasticBezierParameters.Presets.InNormal);
-            AddPresetItem(parent, slider, "Ease In-Out（両方）",  ElasticBezierParameters.Presets.InOutNormal);
+            AddPresetItem(parent, slider, AppLocalization.Get("Mode_EaseOut"), ElasticBezierParameters.Presets.Normal);
+            AddPresetItem(parent, slider, AppLocalization.Get("Mode_EaseIn"), ElasticBezierParameters.Presets.InNormal);
+            AddPresetItem(parent, slider, AppLocalization.Get("Mode_EaseInOut"), ElasticBezierParameters.Presets.InOutNormal);
             parent.Items.Add(new Separator());
-            AddPresetItem(parent, slider, "Soft（弱め）",   ElasticBezierParameters.Presets.Soft);
-            AddPresetItem(parent, slider, "Strong（強め）", ElasticBezierParameters.Presets.Strong);
+            AddPresetItem(parent, slider, AppLocalization.Get("Preset_Soft"), ElasticBezierParameters.Presets.Soft);
+            AddPresetItem(parent, slider, AppLocalization.Get("Preset_Strong"), ElasticBezierParameters.Presets.Strong);
 
             cm.Items.Add(parent);
         }

@@ -110,5 +110,9 @@ internal static class ElasticEasingConsts
     public static string GetShortLabel(ElasticBezierParameters p) => "弾";
 
     public static string GetTooltip(ElasticBezierParameters p)
-        => $"エラスティックベジェ ({p.Mode})\n強さ(Amp): {p.Amplitude:F2}\n周期/回数(Osc): {p.Oscillation:F2}\n減衰(Damp): {p.Damping:F2}";
+    {
+        string modeStr = AppLocalization.GetModeName(p.Mode);
+        return string.Format(AppLocalization.Get("Tooltip_InfoFormat"), modeStr, p.Amplitude, p.Oscillation, p.Damping);
+    }
 }
+

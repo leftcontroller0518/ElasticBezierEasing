@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <_YMM4RuntimeConfig>$([System.IO.Path]::Combine('$(YMM4DirPath)', 'YukkuriMovieMaker.runtimeconfig.json'))</_YMM4RuntimeConfig>
+    <YMM4DotNetMajor Condition="'$(YMM4DotNetMajor)' == '' And Exists('$(_YMM4RuntimeConfig)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_YMM4RuntimeConfig)')), '(?&lt;="Microsoft\.NETCore\.App"[^}]*?"version"\s*:\s*")\d+(?=\.)').Value)</YMM4DotNetMajor>
+    <YMM4DotNetMajor Condition="'$(YMM4DotNetMajor)' == ''">10</YMM4DotNetMajor>
+    <TargetFramework>net$(YMM4DotNetMajor).0-windows10.0.19041.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
@@ -18,7 +21,7 @@
 
   <ItemGroup>
     <!-- Private を書かない（デフォルトtrue）→ 0Harmony.dll がビルド出力に出てくる -->
-    <PackageReference Include="Lib.Harmony" Version="2.4.2" />
+    <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.10" />
   </ItemGroup>
 
   <ItemGroup>

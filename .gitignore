@@ -24,3 +24,5 @@ decompile_tmp*/
 decompile_result.txt
 test_*.cs
 sim.cs
+inspect_colors.cs
+*.ymme

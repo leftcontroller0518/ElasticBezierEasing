@@ -1,7 +1,7 @@
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text.Json;
 using ElasticBezierEasing.Core;
 
@@ -9,11 +9,11 @@ namespace ElasticBezierEasing.UI;
 
 /// <summary>
 /// エディタウィンドウで「名前を付けて保存」したユーザープリセット。
-/// 1プリセット＝1JSONファイルとして Presets フォルダに保存する。
+/// 1プリセット＝1 JSONファイルとして Presets フォルダに保存する。
 /// </summary>
 internal sealed class UserPreset
 {
-    public string Name { get; set; } = "新しいプリセット";
+    public string Name { get; set; } = "新規プリセット";
     public double Amplitude { get; set; }
     public double Oscillation { get; set; }
     public double Damping { get; set; }
@@ -27,24 +27,42 @@ internal sealed class UserPreset
 
 internal static class UserPresetStore
 {
-    private static readonly string PresetDir = Path.Combine(
-        Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? ".",
-        "Presets");
+    private static string GetPresetDirectory()
+    {
+        string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        string dir = Path.Combine(appData, "ElasticBezierEasing", "Presets");
+        try
+        {
+            if (!Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+        }
+        catch { }
+        return dir;
+    }
 
     public static List<UserPreset> LoadAll()
     {
         var result = new List<UserPreset>();
         try
         {
-            Directory.CreateDirectory(PresetDir);
-            foreach (var file in Directory.GetFiles(PresetDir, "*.json").OrderBy(f => f))
+            string dir = GetPresetDirectory();
+            if (Directory.Exists(dir))
             {
-                try
+                foreach (var file in Directory.GetFiles(dir, "*.json").OrderBy(f => f))
                 {
-                    var preset = JsonSerializer.Deserialize<UserPreset>(File.ReadAllText(file));
-                    if (preset != null) result.Add(preset);
+                    try
+                    {
+                        string json = File.ReadAllText(file);
+                        var preset = JsonSerializer.Deserialize<UserPreset>(json);
+                        if (preset != null && !string.IsNullOrWhiteSpace(preset.Name))
+                        {
+                            result.Add(preset);
+                        }
+                    }
+                    catch { }
                 }
-                catch { }
             }
         }
         catch { }
@@ -55,11 +73,11 @@ internal static class UserPresetStore
     {
         try
         {
-            Directory.CreateDirectory(PresetDir);
+            string dir = GetPresetDirectory();
             var safeName = string.Join("_", preset.Name.Split(Path.GetInvalidFileNameChars()));
             if (string.IsNullOrWhiteSpace(safeName)) safeName = "preset";
 
-            var path = Path.Combine(PresetDir, $"{safeName}.json");
+            string path = Path.Combine(dir, $"{safeName}.json");
             var options = new JsonSerializerOptions
             {
                 WriteIndented = true,
@@ -74,10 +92,13 @@ internal static class UserPresetStore
     {
         try
         {
-            Directory.CreateDirectory(PresetDir);
+            string dir = GetPresetDirectory();
             var safeName = string.Join("_", preset.Name.Split(Path.GetInvalidFileNameChars()));
-            var path = Path.Combine(PresetDir, $"{safeName}.json");
-            if (File.Exists(path)) File.Delete(path);
+            string path = Path.Combine(dir, $"{safeName}.json");
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
         }
         catch { }
     }

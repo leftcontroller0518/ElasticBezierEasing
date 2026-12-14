@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using ElasticBezierEasing.Core;
@@ -60,6 +61,7 @@ public partial class ElasticBezierEditorWindow : Window
     public ElasticBezierEditorWindow(ElasticBezierParameters initial)
     {
         InitializeComponent();
+        ApplyThemeColors();
 
         _initialParameters = initial.Clone();
         ResultParameters = initial.Clone();
@@ -84,14 +86,66 @@ public partial class ElasticBezierEditorWindow : Window
 
         Loaded += (s, e) =>
         {
+            ApplyThemeColors();
             RedrawGraph();
             TriggerPreview();
         };
+
 
         Unloaded += (s, e) =>
         {
             _previewTimer.Stop();
         };
+    }
+
+    /// <summary>
+    /// YMM4 / Windows のアクセントカラーを取得し、UI 要素とグロー効果に調和させます。
+    /// </summary>
+    private void ApplyThemeColors()
+    {
+        try
+        {
+            Color accentColor = Color.FromRgb(0x25, 0x63, 0xEB);
+
+            if (SystemParameters.WindowGlassBrush is SolidColorBrush glassBrush)
+            {
+                accentColor = glassBrush.Color;
+            }
+            else if (Application.Current?.Resources["AccentColor"] is Color appAccent)
+            {
+                accentColor = appAccent;
+            }
+            else if (Application.Current?.Resources["AccentBrush"] is SolidColorBrush appBrush)
+            {
+                accentColor = appBrush.Color;
+            }
+
+            double brightness = (0.299 * accentColor.R + 0.587 * accentColor.G + 0.114 * accentColor.B) / 255.0;
+            if (brightness < 0.25)
+            {
+                accentColor = Color.FromRgb(
+                    (byte)Math.Min(255, accentColor.R + 60),
+                    (byte)Math.Min(255, accentColor.G + 80),
+                    (byte)Math.Min(255, accentColor.B + 120));
+            }
+
+            var brush = new SolidColorBrush(accentColor);
+            brush.Freeze();
+
+            Resources["AccentBrush"] = brush;
+            PreviewBall.Fill = brush;
+
+            if (PreviewBall.Effect is DropShadowEffect ballShadow)
+            {
+                ballShadow.Color = accentColor;
+            }
+
+            if (MainCurvePath.Effect is DropShadowEffect curveShadow)
+            {
+                curveShadow.Color = accentColor;
+            }
+        }
+        catch { }
     }
 
     private void OkButton_Click(object sender, RoutedEventArgs e)
@@ -315,7 +369,7 @@ public partial class ElasticBezierEditorWindow : Window
             {
                 X1 = x, Y1 = 0,
                 X2 = x, Y2 = h,
-                Stroke = new SolidColorBrush(Color.FromArgb(28, 255, 255, 255)),
+                Stroke = new SolidColorBrush(Color.FromArgb(35, 148, 163, 184)),
                 StrokeThickness = 1.0
             };
             GridCanvas.Children.Add(line);
@@ -327,7 +381,7 @@ public partial class ElasticBezierEditorWindow : Window
             {
                 X1 = 0, Y1 = y,
                 X2 = w, Y2 = y,
-                Stroke = new SolidColorBrush(Color.FromArgb(28, 255, 255, 255)),
+                Stroke = new SolidColorBrush(Color.FromArgb(35, 148, 163, 184)),
                 StrokeThickness = 1.0
             };
             GridCanvas.Children.Add(line);
@@ -534,8 +588,8 @@ public partial class ElasticBezierEditorWindow : Window
         try
         {
             Clipboard.SetText(_vm.CurveCode);
-            MessageBox.Show($"カーブコード「{_vm.CurveCode}」をクリップボードにコピーしました。",
-                "エラスティックベジェ", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(AppLocalization.Get("Msg_CopySuccess") + $"\n「{_vm.CurveCode}」",
+                AppLocalization.Get("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch { }
     }
@@ -553,8 +607,8 @@ public partial class ElasticBezierEditorWindow : Window
                 }
                 else
                 {
-                    MessageBox.Show("有効なカーブコードではありません。\n例: 3442686 または 1.0, 3.33, 0.5",
-                        "読み込みエラー", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(AppLocalization.Get("Msg_PasteError"),
+                        AppLocalization.Get("Msg_PasteErrorTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
         }
@@ -574,6 +628,20 @@ public partial class ElasticBezierEditorWindow : Window
     private void PresetButton_Click(object sender, RoutedEventArgs e)
     {
         PresetPopup.IsOpen = !PresetPopup.IsOpen;
+    }
+
+        private void PresetItem_Click(object sender, RoutedEventArgs e)
+    {
+        TriggerPreview();
+    }
+
+    private void UserPresetListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (UserPresetListBox.SelectedItem is UserPreset preset)
+        {
+            _vm.ApplyPreset(preset.ToParameters());
+            TriggerPreview();
+        }
     }
 
     private void ClosePopup_Click(object sender, RoutedEventArgs e)
@@ -634,6 +702,34 @@ internal sealed class EditorViewModel : INotifyPropertyChanged
 
     private void OnChanged([CallerMemberName] string? name = null)
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
+    // 多言語プロパティ
+    public string WindowTitle => AppLocalization.Get("WindowTitle");
+    public string HeaderTitle => AppLocalization.Get("HeaderTitle");
+    public string ModeEaseOutText => AppLocalization.Get("Mode_EaseOut");
+    public string ModeEaseInText => AppLocalization.Get("Mode_EaseIn");
+    public string ModeEaseInOutText => AppLocalization.Get("Mode_EaseInOut");
+    public string PropAmplitudeText => AppLocalization.Get("Prop_Amplitude");
+    public string PropOscillationText => AppLocalization.Get("Prop_Oscillation");
+    public string PropDampingText => AppLocalization.Get("Prop_Damping");
+    public string PreviewText => AppLocalization.Get("Preview");
+    public string PresetNormalText => AppLocalization.Get("Preset_Normal");
+    public string PresetSoftText => AppLocalization.Get("Preset_Soft");
+    public string PresetStrongText => AppLocalization.Get("Preset_Strong");
+    public string HelpHintText => AppLocalization.Get("HelpHint");
+    public string CopyCodeTooltip => AppLocalization.Get("CopyCode");
+    public string PasteCodeTooltip => AppLocalization.Get("PasteCode");
+    public string PresetsTooltip => AppLocalization.Get("Presets");
+    public string ResetTooltip => AppLocalization.Get("Reset");
+    public string SavePresetText => AppLocalization.Get("SavePreset");
+    public string DeletePresetText => AppLocalization.Get("DeletePreset");
+    public string ResetViewText => AppLocalization.Get("ResetView");
+    public string OkText => AppLocalization.Get("OK");
+    public string CancelText => AppLocalization.Get("Cancel");
+    public string TooltipTopBarLeft => AppLocalization.Get("Tooltip_TopBarLeft");
+    public string TooltipTopBarRight => AppLocalization.Get("Tooltip_TopBarRight");
+    public string TooltipValleyAnchor => AppLocalization.Get("Tooltip_ValleyAnchor");
+    public string TooltipValleyKnob => AppLocalization.Get("Tooltip_ValleyKnob");
 
     private ElasticMode _mode = ElasticMode.EaseOut;
     public ElasticMode Mode
@@ -755,7 +851,7 @@ internal sealed class EditorViewModel : INotifyPropertyChanged
         }
     }
 
-    private string _newPresetName = "新規プリセット";
+    private string _newPresetName = "";
     public string NewPresetName
     {
         get => _newPresetName;
@@ -774,6 +870,7 @@ internal sealed class EditorViewModel : INotifyPropertyChanged
         _oscillation = initial.Oscillation;
         _damping = initial.Damping;
         _mode = initial.Mode;
+        _newPresetName = AppLocalization.Get("Preset_Custom");
         UpdateCurveCode();
 
         ApplySoftCommand = new RelayCommand(_ => ApplyPreset(ElasticBezierParameters.Presets.Soft));
@@ -905,5 +1002,10 @@ internal sealed class EditorViewModel : INotifyPropertyChanged
 
     public ElasticBezierParameters ToParameters() => new(Amplitude, Oscillation, Damping, Mode);
 }
+
+
+
+
+
 
 
